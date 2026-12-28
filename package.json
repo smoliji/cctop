@@ -1,6 +1,6 @@
 {
   "name": "@smoliji/cctop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A htop-like terminal dashboard for your local Claude Code usage.",
   "license": "MIT",
   "author": "Jiří Šmolík",
