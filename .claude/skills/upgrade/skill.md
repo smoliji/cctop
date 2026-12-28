@@ -12,3 +12,5 @@ Keep everything else on the latest stable release: runtime and dev dependencies 
 Stay compatible with every Node line that is currently LTS (active or maintenance, per https://github.com/nodejs/Release/blob/main/schedule.json): the CI matrix lists exactly those lines and `engines.node` starts at the oldest of them. Drop a line from both when it reaches end of life.
 
 Before committing, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm audit` must pass.
+
+An upgrade that changes cctop's output, and `pnpm prices`, makes CI's `assets/demo/make.sh --check` fail: run `assets/demo/make.sh` and commit the re-rendered README images with it.
