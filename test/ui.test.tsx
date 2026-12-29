@@ -485,6 +485,25 @@ test('a partial result fills the history first', async () => {
   unmount();
 });
 
+test('Tab moves to the next tab and Shift+Tab back', async () => {
+  const { lastFrame, stdin, unmount } = app({});
+  await tick();
+  const active = () => {
+    const f = text(lastFrame());
+    return /^ *SKILLS · /m.test(f) ? 'Skills' : /LIMITS/.test(f) ? 'Overview' : 'History';
+  };
+  stdin.write('\t');
+  await tick();
+  assert.equal(active(), 'Skills');
+  stdin.write('\x1b[Z');
+  await tick();
+  assert.equal(active(), 'Overview');
+  stdin.write('\x1b[Z');
+  await tick();
+  assert.equal(active(), 'History');
+  unmount();
+});
+
 test('keys work during the scan', async () => {
   const pending = deferredScan();
   const { lastFrame, stdin, unmount } = app({ scan: pending.scan });

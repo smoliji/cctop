@@ -40,7 +40,7 @@ terminal it adds tokens per project and per subagent type. **Skills** shows
 what each skill cost in tokens and how often the model reached for it versus
 you typing it. **History** goes back 60 days.
 
-Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Tab</kbd> to switch tabs,
+Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch tabs,
 <kbd>p</kbd> to cycle the period through today, 7 and 30 days, and <kbd>s</kbd>
 to sort skills by uses, tokens or last use. The arrows and <kbd>PgUp</kbd>
 <kbd>PgDn</kbd> scroll, <kbd>r</kbd> refreshes without waiting for the next

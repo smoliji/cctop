@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+
+- Shift+Tab moves to the previous tab.
+
 ### Changed
 
 - Every section sits in a rounded frame with its title, period and summary set
