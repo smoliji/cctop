@@ -5,6 +5,7 @@ import { barCells, BLOCK, fit, formatCost, formatDuration, formatTokens, MUTED, 
 import { INDENT } from '../layout.js';
 import { lifetimeSkills, localDate } from '../overview.js';
 import { Legend, modelOrder } from './History.js';
+import { Section } from './Section.js';
 
 export type SkillSort = 'uses' | 'tokens' | 'recent';
 export const SKILL_SORTS: SkillSort[] = ['uses', 'tokens', 'recent'];
@@ -50,8 +51,8 @@ const COLUMNS: Column[] = [
 // Until the transcripts are read only Claude Code's own lifetime counter is known.
 const LIFETIME = COLUMNS.filter((c) => c.title === 'ALL TIME');
 
-const HEAD = { backgroundColor: 'green', color: 'black' } as const;
-const SORTED = { backgroundColor: 'cyan', color: 'black', bold: true } as const;
+const HEAD = { color: MUTED, bold: true } as const;
+const SORTED = { color: 'cyan', bold: true, underline: true } as const;
 
 const count = (n: number) => (n ? String(n) : '·');
 const right = (text: string, width: number) => (text.length > width ? fit(text, width) : text.padStart(width));
@@ -156,25 +157,21 @@ export function Skills({ overview, state, period, palette, sort, offset, rows, w
   const models = modelOrder(all);
   const sorted = loaded ? sort : undefined;
   return (
-    <Box flexDirection="column">
-      <Box justifyContent="space-between" gap={2}>
-        <Text bold>
-          SKILLS <Text color={MUTED}>· {overview?.period ?? period}</Text>
-        </Text>
-        <Text color={MUTED} wrap="truncate-start">
-          {loaded ? summary(all, loaded) : `${all.length} skills · lifetime counts`}
-        </Text>
-      </Box>
+    <Section
+      title="SKILLS"
+      tag={overview?.period ?? period}
+      note={loaded ? summary(all, loaded) : `${all.length} skills · lifetime counts`}
+      width={width + 2}
+      height={rows + 4}
+    >
       <Header columns={columns} name={name} bar={bar} sort={sorted} width={width} />
       {all.length === 0 && (
         <Text color={MUTED}>
-          {spaces(INDENT)}
           {loaded ? 'no skills used in this period' : 'reading transcripts…'}
         </Text>
       )}
       {shown.map((row) => (
         <Text key={row.name} wrap="truncate-end">
-          {spaces(INDENT)}
           <Name name={row.name} width={name} />
           {columns.map((c) => {
             const value = c.value(row, now);
@@ -194,13 +191,14 @@ export function Skills({ overview, state, period, palette, sort, offset, rows, w
           )}
         </Text>
       ))}
-      <Box justifyContent="space-between" gap={2} paddingLeft={INDENT}>
+      <Box flexGrow={1} />
+      <Box justifyContent="space-between" gap={2}>
         <Text color={MUTED} wrap="truncate-end">
           {[start > 0 && `↑ ${start} more`, more > 0 && `↓ ${more} more`].filter(Boolean).join('   ') || ' '}
         </Text>
         {bar > 0 && models.length > 0 && <Legend models={models} palette={palette} truncate="truncate-start" />}
       </Box>
-    </Box>
+    </Section>
   );
 }
 
@@ -212,15 +210,12 @@ interface HeaderProps {
   width: number;
 }
 
-/** htop-style bar across the full width, built from sibling segments because Ink garbles a background nested in another. */
+/** Column titles in gray, the sorted one underlined in cyan. */
 function Header({ columns, name, bar, sort, width }: HeaderProps) {
   const rest = Math.max(0, width - INDENT - name - spanOf(columns));
   return (
     <Box>
-      <Text {...HEAD}>
-        {spaces(INDENT)}
-        {fit('SKILL', name)}
-      </Text>
+      <Text {...HEAD}>{fit('SKILL', name)}</Text>
       {columns.map((c) => (
         <React.Fragment key={c.title}>
           <Text {...HEAD}>{spaces(GAP)}</Text>

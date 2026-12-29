@@ -74,7 +74,15 @@ const overview: Overview = {
 const skillUsage = { 'review-pr': 30, distill: 4 };
 const status: Status = { version: '0.1.0', interval: 60, refreshedAt: NOW, refreshing: false, progress: null };
 
-const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '');
+const ansi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '');
+/** A frame's text without its borders: titles keep their row, a bottom border becomes a blank row. */
+const unframe = (line: string) =>
+  line.includes('╰')
+    ? ''
+    : line.includes('╭')
+      ? line.replace(/╭─ /g, '').replace(/ ?─*╮/g, '  ').replace(/ ─{2,} /g, '  ').trimEnd()
+      : line.replace(/│/g, ' ').trimEnd();
+const strip = (s: string) => ansi(s).split('\n').map(unframe).join('\n');
 const frame = (columns: number, rows: number, o: Overview | null = overview, s = status, view?: View) => {
   const state: ClaudeState = { usage: (o ?? overview).usage, skillUsage };
   return strip(
@@ -84,6 +92,23 @@ const frame = (columns: number, rows: number, o: Overview | null = overview, s =
   );
 };
 const lines = (f: string) => f.split('\n');
+
+test('frames close inside the terminal at every size', () => {
+  const meters = Array.from({ length: 5 }, (_, i) => ({ label: `M${i}`, percent: 10 * i, resetsAt: NOW + HOUR }));
+  const many = { ...overview, usage: { ...overview.usage!, meters } };
+  for (const o of [overview, many]) {
+    for (const [columns, rows] of [[60, 15], [80, 24], [99, 30], [100, 30], [200, 50]] as const) {
+      const state: ClaudeState = { usage: o.usage, skillUsage };
+      const raw = ansi(renderToString(<Screen overview={o} state={state} now={NOW} status={status} columns={columns} rows={rows} />, { columns })).split('\n');
+      const at = `${columns}×${rows}, ${o.usage!.meters.length} meters`;
+      assert.equal(raw.length, rows, at);
+      for (const l of raw) assert.ok([...l].length <= columns, `${at}: "${l}"`);
+      const body = raw.slice(2, -1).filter((l) => l.trim());
+      for (const l of body) assert.match(l, /^[╭│╰]/, `${at}: "${l}"`);
+      assert.equal(raw.filter((l) => l.startsWith('╭')).length, raw.filter((l) => l.startsWith('╰')).length, at);
+    }
+  }
+});
 
 test('renders every section at a roomy size', () => {
   const f = frame(120, 40);
@@ -149,7 +174,8 @@ test('the wide header pins the totals to the right edge', () => {
   const ls = lines(frame(200, 40));
   for (const label of ['5h', 'Week']) {
     const l = ls.find((x) => x.includes(`${label} `))!;
-    assert.equal([...l].length, 199, l);
+    // the right border follows the last column
+    assert.equal([...l].length, 198, l);
   }
   assert.match(ls.find((l) => l.includes('cache hit'))!, /subagents +4$/);
 });
@@ -176,7 +202,7 @@ test('day rows draw a track from the bar to the numbers', () => {
     assert.match(l, new RegExp(`▆─+ +${tokens} `), l);
   }
   const zero = ls.find((x) => x.includes('Mo 19'))!;
-  assert.equal(zero, `   Mo 19  ${'─'.repeat(200 - 2 - INDENT - DAY_CHROME)}`);
+  assert.equal(zero, `  Mo 19  ${'─'.repeat(200 - 2 - INDENT - DAY_CHROME)}`);
 });
 
 test('more panels as the terminal gets wider', () => {
@@ -190,9 +216,11 @@ test('more panels as the terminal gets wider', () => {
 });
 
 test('the narrow totals strip shows whole pairs only', () => {
-  const l = lines(frame(80, 30)).find((x) => x.includes('TOTALS'))!;
-  assert.match(l, /TOTALS · 7d +tokens 344M {2}cost\* \$176 {2}cache hit 90% {2}sessions 12$/);
-  assert.doesNotMatch(frame(120, 30), /TOTALS · 7d +tokens/);
+  const ls = lines(frame(80, 30));
+  const title = ls.findIndex((x) => x.includes('TOTALS'));
+  assert.match(ls[title]!, /TOTALS · 7d$/);
+  assert.match(ls[title + 1]!, /^ +tokens 344M {2}cost\* \$176 {2}cache hit 90% {2}sessions 12 {2}responses 900$/);
+  assert.doesNotMatch(frame(120, 30), /TOTALS · 7d\n +tokens 344M {2}cost/);
 });
 
 test('stripPairs keeps leading pairs that fit whole', () => {
@@ -252,7 +280,7 @@ test('the history axis numbers the bar scale from zero under the bars', () => {
   assert.ok(axis(148e6, 1000).length <= 1000);
   const f = lines(frame(120, 34));
   const legend = f.findIndex((l) => l.includes('■ opus-5-5'));
-  assert.match(f[legend - 1]!, /^ {10}0 {2,}\S+/, 'the axis sits right above the legend, aligned with the bars');
+  assert.match(f[legend - 1]!, /^ {9}0 {2,}\S+/, 'the axis sits right above the legend, aligned with the bars');
 });
 
 test('the models panel bar takes the width of the panel', () => {
@@ -272,7 +300,7 @@ test('missing plan usage says so', () => {
 
 const loading: Status = { ...status, refreshedAt: null, refreshing: true, progress: { done: 412, total: 1497 } };
 /** The top skills panel holds an ellipsis while its period is read. */
-const PENDING = /TOP SKILLS · \w+[^\n]*\n {3}…/;
+const PENDING = /TOP SKILLS · \w+[^\n]*\n {2}…/;
 
 test('the loading frame shows limits and a skeleton', () => {
   const f = frame(120, 40, null, loading);
@@ -303,7 +331,7 @@ test('the loading frame keeps the loaded height of the head and the history', ()
     }
   }
   assert.match(frame(120, 40, null, loading), /TOTALS · 7d\n.*tokens +…/);
-  assert.match(frame(80, 30, null, loading), /TOTALS · 7d +reading transcripts…/);
+  assert.match(frame(80, 30, null, loading), /TOTALS · 7d\n +reading transcripts…/);
 });
 
 test('a partial scan shows history and holds back the period panels', () => {
@@ -454,6 +482,25 @@ test('a partial result fills the history first', async () => {
   f = text(lastFrame());
   assert.match(f, /mcp Slack/);
   assert.doesNotMatch(f, PENDING);
+  unmount();
+});
+
+test('Tab moves to the next tab and Shift+Tab back', async () => {
+  const { lastFrame, stdin, unmount } = app({});
+  await tick();
+  const active = () => {
+    const f = text(lastFrame());
+    return /^ *SKILLS · /m.test(f) ? 'Skills' : /LIMITS/.test(f) ? 'Overview' : 'History';
+  };
+  stdin.write('\t');
+  await tick();
+  assert.equal(active(), 'Skills');
+  stdin.write('\x1b[Z');
+  await tick();
+  assert.equal(active(), 'Overview');
+  stdin.write('\x1b[Z');
+  await tick();
+  assert.equal(active(), 'History');
   unmount();
 });
 
@@ -667,7 +714,7 @@ test('the skills tab keeps the numbers next to the name and gives a wide termina
   const ls = skillsTab(200, 30);
   const row = ls.find((l) => l.includes('review-pr'))!;
   assert.match(headerOf(ls), /ALL TIME  SHARE$/);
-  assert.equal([...row].length, 199);
+  assert.equal([...row].length, 198);
   assert.ok(row.indexOf(' 7 ') < 30 && row.indexOf(' 30 ') < row.indexOf('▆'), row);
   assert.match(row, /[▆─]$/);
   assert.ok(/▆+─*/.exec(row)![0].length > 100);
@@ -830,7 +877,7 @@ test('the history tab lists as many days as the terminal holds', () => {
   assert.match(f, /3 History/);
   assert.match(f, /TOKENS · LAST 22 DAYS +avg/);
   assert.match(f, /We 21 .*49M/);
-  assert.match(f, /^ {3}↓ 38 older *$/m);
+  assert.match(f, /^ {2}↓ 38 older *$/m);
   assert.doesNotMatch(f, /LIMITS|TOP SKILLS/);
   assert.match(ls.at(-1)!, /tab switch {2}↑↓ scroll {2}p period/);
   assertFills(f, 120, 30);
@@ -840,12 +887,12 @@ test('the history tab scrolled back names its dates and sums only them', () => {
   const f = historyTab(30, 5).join('\n');
   assert.match(f, /TOKENS · 25 Sep – 16 Oct +avg 20M {2}peak 60M {2}22d 447M/);
   assert.doesNotMatch(f, /We 21|Tu 20|Sa 24/);
-  assert.match(f, /^ {3}↑ 5 newer {3}↓ 33 older *$/m);
+  assert.match(f, /^ {2}↑ 5 newer {3}↓ 33 older *$/m);
 });
 
 test('the history tab clamps an offset past the oldest day', () => {
   assert.deepEqual(historyTab(30, 99), historyTab(30, 38));
-  assert.match(historyTab(30, 38).join('\n'), /^ {3}↑ 38 newer *$/m);
+  assert.match(historyTab(30, 38).join('\n'), /^ {2}↑ 38 newer *$/m);
 });
 
 test('a tall terminal shows every day without a hint', () => {
@@ -865,7 +912,7 @@ test('the history tab holds a skeleton until every day is read', () => {
   assert.equal(pending.findIndex((l) => l.includes('↑ 3 newer')), loaded.findIndex((l) => l.includes('↑ 3 newer')));
 });
 
-const firstDay = (f: string | undefined) => /^ {3}(\w\w \d\d) /m.exec(text(f))![1];
+const firstDay = (f: string | undefined) => /^ {2}(\w\w \d\d) /m.exec(text(f))![1];
 
 test('arrows scroll the history tab and leave the skills where they were', async () => {
   const { lastFrame, stdin, unmount } = app({ build: () => ({ ...month, skills: named(60) }) });

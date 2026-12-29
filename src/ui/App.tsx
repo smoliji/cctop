@@ -177,7 +177,7 @@ export function App({ initial, readState, scan, build, fetchUsage, interval, ver
     }
     const tab = Number(input);
     if (TABS[tab - 1]) return setView({ ...view, tab: TABS[tab - 1]! });
-    if (key.tab) return setView({ ...view, tab: next(TABS, view.tab) });
+    if (key.tab) return setView({ ...view, tab: cycle(TABS, view.tab, key.shift ? -1 : 1) });
     if (view.tab === 'skills' && input === 's') {
       return setView({ ...view, skillSort: next(SKILL_SORTS, view.skillSort), skillOffset: 0 });
     }
@@ -202,6 +202,7 @@ export function App({ initial, readState, scan, build, fetchUsage, interval, ver
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
-const next = <T,>(list: T[], current: T): T => list[(list.indexOf(current) + 1) % list.length]!;
+const cycle = <T,>(list: T[], current: T, by: number): T => list[(list.indexOf(current) + by + list.length) % list.length]!;
+const next = <T,>(list: T[], current: T): T => cycle(list, current, 1);
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));

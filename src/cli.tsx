@@ -161,7 +161,7 @@ async function main() {
       interval={interval}
       version={version()}
     />,
-    { exitOnCtrlC: false, alternateScreen: true },
+    { exitOnCtrlC: false, alternateScreen: true, incrementalRendering: true },
   );
   process.on('SIGTERM', () => unmount());
   process.on('SIGHUP', () => unmount());

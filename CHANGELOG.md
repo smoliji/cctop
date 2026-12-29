@@ -4,6 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+
+- Shift+Tab moves to the previous tab.
+
+### Changed
+
+- Every section sits in a rounded frame with its title, period and summary set
+  into the top border. The active tab is highlighted, and the Skills header is
+  gray column titles with the sorted column underlined in cyan instead of a
+  green bar.
+- A refresh redraws only the parts of the screen that changed, about 1 KB per
+  tick instead of the whole frame, so it flickers less.
+
 ## [0.1.1] - 2026-12-28
 
 ### Changed

@@ -6,7 +6,6 @@ import {
   MIN_PANEL,
   MIN_PANEL_ROWS,
   meterChrome,
-  PANEL_GAP,
   PANELS,
   TOTALS_ROWS,
   type Layout,
@@ -29,7 +28,7 @@ const height = (l: Layout, lines: number) =>
   (l.wide ? Math.max(lines, TOTALS_ROWS) : lines) +
   l.days +
   (l.panels.length ? 2 + l.panelRows : 0) +
-  (l.strip ? 2 : 0);
+  (l.strip ? 3 : 0);
 
 test('too small below 60 columns or 15 rows', () => {
   assert.equal(computeLayout(59, 40, meters).tooSmall, true);
@@ -83,7 +82,7 @@ test('the narrow totals strip waits for the panels minimum', () => {
   assert.equal(small.panelRows, 3);
   const tall = computeLayout(80, 30, meters);
   assert.equal(tall.strip, true);
-  assert.equal(tall.panelRows, 7);
+  assert.equal(tall.panelRows, 6);
   for (const [columns, rows] of SIZES) {
     if (columns >= 100) assert.equal(computeLayout(columns, rows, meters).strip, false);
   }
@@ -120,15 +119,15 @@ test('panel count follows the width', () => {
   }
 });
 
-test('panels fill the width', () => {
+test('panel frames fill the terminal width', () => {
   for (const columns of [60, 66, 67, 80, 99, 100, 120, 132, 133, 165, 166, 200, 300]) {
     const l = computeLayout(columns, 60, meters);
-    const total = l.panelWidths.reduce((a, b) => a + b, 0) + PANEL_GAP * (l.panelWidths.length - 1);
-    assert.equal(total, l.width, `${columns} columns`);
+    const total = l.panelWidths.reduce((a, b) => a + b, 0);
+    assert.equal(total, columns, `${columns} columns`);
     if (l.panelWidths.length > 1) assert.ok(Math.min(...l.panelWidths) >= MIN_PANEL, `${columns}: ${l.panelWidths}`);
     assert.ok(Math.max(...l.panelWidths) - Math.min(...l.panelWidths) <= 1);
   }
-  assert.deepEqual(computeLayout(200, 50, meters).panelWidths, [39, 39, 39, 39, 38]);
+  assert.deepEqual(computeLayout(200, 50, meters).panelWidths, [40, 40, 40, 40, 40]);
 });
 
 test('bars stretch with the terminal, uncapped', () => {
