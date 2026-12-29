@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import type { Overview, Period, Ranked } from '../types.js';
-import { INDENT, PANEL_GAP, type Panel } from '../layout.js';
+import { INDENT, type Panel } from '../layout.js';
+import { Section } from './Section.js';
 import { BLOCK, fit, formatTokens, MUTED } from '../format.js';
 import { splitName } from './Skills.js';
 
@@ -21,6 +22,7 @@ interface Props {
   overview: Overview | null;
   period: Period;
   panels: Panel[];
+  /** Outer width of each frame; together they fill the terminal. */
   widths: number[];
   rows: number;
   palette: Map<string, string>;
@@ -29,20 +31,15 @@ interface Props {
 export function Panels({ overview, period, panels, widths, rows, palette }: Props) {
   const ready = overview && !overview.pending.period ? overview : null;
   return (
-    <Box gap={PANEL_GAP}>
+    <Box>
       {panels.map((panel, i) => (
-        <Box key={panel} flexDirection="column" width={widths[i]} flexShrink={0}>
-          <Text bold wrap="truncate-end">
-            {TITLES[panel]} <Text color={MUTED}>· {overview?.period ?? period}</Text>
-          </Text>
-          <Box flexDirection="column" paddingLeft={INDENT}>
-            {ready ? (
-              <Items items={items(panel, ready, palette).slice(0, rows)} width={widths[i]! - INDENT} />
-            ) : (
-              <Text color={MUTED}>…</Text>
-            )}
-          </Box>
-        </Box>
+        <Section key={panel} title={TITLES[panel]} tag={overview?.period ?? period} width={widths[i]!} height={rows + 2}>
+          {ready ? (
+            <Items items={items(panel, ready, palette).slice(0, rows)} width={widths[i]! - 2 * INDENT} />
+          ) : (
+            <Text color={MUTED}>…</Text>
+          )}
+        </Section>
       ))}
     </Box>
   );

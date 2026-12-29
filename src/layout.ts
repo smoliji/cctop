@@ -12,7 +12,7 @@ export interface Layout {
   strip: boolean;
   days: number;
   panels: Panel[];
-  /** Width of each panel; together with the gaps they fill `width`. */
+  /** Outer width of each panel frame; together they fill the terminal. */
   panelWidths: number[];
   /** Item rows per panel; 0 when the panels are hidden. */
   panelRows: number;
@@ -30,7 +30,7 @@ export const MAX_DAYS = 7;
 export const MIN_PANEL_ROWS = 3;
 /** Narrowest panel that still shows a plugin:skill name next to its count. */
 export const MIN_PANEL = 32;
-export const PANEL_GAP = 1;
+/** Columns the two head frames take beyond their content: 2 borders, 2 paddings, 1 gap, less the 2 side columns of `width`. */
 export const HEAD_GAP = 3;
 /** Totals in the wide header: three rows of two label-value pairs. */
 export const TOTALS_ROWS = 3;
@@ -66,16 +66,16 @@ export function computeLayout(
   }
 
   const headRows = wide ? Math.max(meters.lines, TOTALS_ROWS) : meters.lines;
-  // header, limits title, tokens title, axis, legend, footer + 3 blank separators
+  // header, blank, limits frame top and bottom, tokens frame top and bottom, axis, legend, footer
   const free = rows - 9 - headRows;
   const days = Math.min(MAX_DAYS, Math.max(1, free));
   let rest = free - days;
-  // blank separator + panel title
+  // panel frame top and bottom
   const showPanels = rest - 2 >= MIN_PANEL_ROWS;
   if (showPanels) rest -= 2;
-  // blank separator + the strip, only once the panels have their minimum
-  const strip = !wide && rest - (showPanels ? MIN_PANEL_ROWS : 0) >= 2;
-  if (strip) rest -= 2;
+  // the strip's frame, only once the panels have their minimum
+  const strip = !wide && rest - (showPanels ? MIN_PANEL_ROWS : 0) >= 3;
+  if (strip) rest -= 3;
   const panels = showPanels ? panelsFor(width) : [];
   return {
     ...base,
@@ -83,21 +83,20 @@ export function computeLayout(
     strip,
     days,
     panels,
-    panelWidths: split(width, panels.length),
+    panelWidths: split(columns, panels.length),
     panelRows: showPanels ? rest : 0,
   };
 }
 
 /** As many panels as fit at MIN_PANEL each, at least one. */
 function panelsFor(width: number): Panel[] {
-  const count = Math.max(1, Math.floor((width + PANEL_GAP) / (MIN_PANEL + PANEL_GAP)));
+  const count = Math.max(1, Math.floor((width + 1) / (MIN_PANEL + 1)));
   return PANELS.slice(0, count);
 }
 
-/** Widths of `count` panels that together with the gaps fill `width`, wider ones first. */
+/** Widths of `count` frames that together fill `width`, wider ones first. */
 export function split(width: number, count: number): number[] {
   if (count === 0) return [];
-  const room = width - PANEL_GAP * (count - 1);
-  const each = Math.floor(room / count);
-  return Array.from({ length: count }, (_, i) => each + (i < room % count ? 1 : 0));
+  const each = Math.floor(width / count);
+  return Array.from({ length: count }, (_, i) => each + (i < width % count ? 1 : 0));
 }

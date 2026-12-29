@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { LimitMeter, PlanUsage } from '../types.js';
 import { BLOCK, fit, formatDuration, meterColor, MUTED } from '../format.js';
-import { INDENT } from '../layout.js';
+import { Section } from './Section.js';
 
 const STALE_MS = 15 * 60_000;
 
@@ -18,26 +18,28 @@ interface Props {
   usage: PlanUsage | null;
   now: number;
   bar: number;
+  width: number;
+  height?: number;
 }
 
-export function Limits({ usage, now, bar }: Props) {
+export function Limits({ usage, now, bar, width, height }: Props) {
   const age = usage ? now - usage.fetchedAt : 0;
   return (
-    <Box flexDirection="column">
-      <Box justifyContent="space-between">
-        <Text bold>LIMITS</Text>
-        {usage && (
-          <Text color={age > STALE_MS ? 'yellow' : MUTED}>cache {formatDuration(age)} old</Text>
-        )}
-      </Box>
-      <Box flexDirection="column" paddingLeft={INDENT}>
+    <Section
+      title="LIMITS"
+      note={usage ? `cache ${formatDuration(age)} old` : undefined}
+      noteColor={age > STALE_MS ? 'yellow' : MUTED}
+      width={width}
+      height={height}
+    >
+      <Box flexDirection="column">
         {!usage && <Text color={MUTED}>no plan usage cached yet</Text>}
         {usage?.meters.length === 0 && <Text color={MUTED}>no limits reported</Text>}
         {usage?.meters.map((m) => (
           <Meter key={m.label} meter={m} now={now} bar={bar} label={labelWidth(usage)} />
         ))}
       </Box>
-    </Box>
+    </Section>
   );
 }
 

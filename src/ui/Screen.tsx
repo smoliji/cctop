@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { ClaudeState, Overview, Period } from '../types.js';
 import type { Progress } from '../sources/transcripts.js';
-import { computeLayout, HEAD_GAP, MIN_COLUMNS, MIN_ROWS, TOTALS_WIDTH } from '../layout.js';
+import { computeLayout, MIN_COLUMNS, MIN_ROWS, TOTALS_WIDTH } from '../layout.js';
 import { formatClock, modelPalette, MUTED } from '../format.js';
 import { History } from './History.js';
 import { labelWidth, limitLines, Limits } from './Limits.js';
@@ -66,9 +66,12 @@ export function Screen({ overview, state, now, status, columns, rows, view = DEF
     );
   }
   const palette = overview ? modelPalette(modelsOf(overview)) : new Map<string, string>();
+  const full = layout.width + 2;
+  const headRows = Math.max(limitLines(usage), 3) + 2;
   return (
-    <Box flexDirection="column" width={layout.width + 2} height={rows} paddingX={1} gap={1}>
+    <Box flexDirection="column" width={full} height={rows}>
       <Header status={status} tab={view.tab} width={layout.width} />
+      <Text> </Text>
       {view.tab === 'skills' ? (
         <Skills
           overview={overview}
@@ -89,28 +92,26 @@ export function Screen({ overview, state, now, status, columns, rows, view = DEF
           bar={layout.dayBar}
           palette={palette}
           offset={view.historyOffset}
+          width={full}
         />
       ) : (
         <>
           {layout.wide ? (
-            <Box gap={HEAD_GAP}>
-              <Box width={layout.head} flexShrink={0} flexDirection="column">
-                <Limits usage={usage} now={now} bar={layout.meterBar} />
-              </Box>
-              <Box width={TOTALS_WIDTH} flexShrink={0} flexDirection="column">
-                <Totals overview={overview} period={view.period} />
-              </Box>
+            <Box gap={1}>
+              <Limits usage={usage} now={now} bar={layout.meterBar} width={layout.head + 2} height={headRows} />
+              <Totals overview={overview} period={view.period} width={TOTALS_WIDTH + 2} height={headRows} />
             </Box>
           ) : (
-            <Limits usage={usage} now={now} bar={layout.meterBar} />
+            <Limits usage={usage} now={now} bar={layout.meterBar} width={full} />
           )}
-          {layout.strip && <TotalsStrip overview={overview} period={view.period} width={layout.width} />}
+          {layout.strip && <TotalsStrip overview={overview} period={view.period} width={full} />}
           <History
             overview={overview}
             now={now}
             days={layout.days}
             bar={layout.dayBar}
             palette={palette}
+            width={full}
           />
           {layout.panels.length > 0 && (
             <Panels
@@ -124,8 +125,8 @@ export function Screen({ overview, state, now, status, columns, rows, view = DEF
           )}
         </>
       )}
-      {/* Takes the rows the sections leave, so the footer sits on the last row; the margin cancels its gap. */}
-      <Box flexGrow={1} marginTop={-1} />
+      {/* Takes the rows the sections leave, so the footer sits on the last row. */}
+      <Box flexGrow={1} />
       <Footer error={status.error} tab={view.tab} width={layout.width} />
     </Box>
   );
@@ -143,19 +144,20 @@ function Header({ status, tab, width }: { status: Status; tab: Tab; width: numbe
   const { progress, refreshing, refreshedAt } = status;
   const time = refreshedAt === null ? '--:--:--' : formatClock(refreshedAt);
   return (
-    <Box justifyContent="space-between" gap={2}>
-      <Text wrap="truncate-end">
-        <Text bold>cctop</Text> <Text color={MUTED}>{status.version}</Text>
-        {TABS.map((t, i) => (
-          <Text key={t}>
-            {'   '}
-            <Text color={MUTED}>{i + 1}</Text>{' '}
-            <Text bold={t === tab} color={t === tab ? 'cyan' : MUTED}>
-              {TAB_TITLES[t]}
-            </Text>
-          </Text>
-        ))}
-      </Text>
+    <Box justifyContent="space-between" gap={2} paddingX={1}>
+      <Box flexShrink={1}>
+        <Text wrap="truncate-end">
+          <Text bold color="cyan">◆</Text> <Text bold>cctop</Text> <Text color={MUTED}>{status.version}</Text>
+          {'  '}
+        </Text>
+        {TABS.map((t, i) =>
+          t === tab ? (
+            <Text key={t} backgroundColor="cyan" color="black" bold>{` ${i + 1} ${TAB_TITLES[t]} `}</Text>
+          ) : (
+            <Text key={t} color={MUTED}>{` ${i + 1} ${TAB_TITLES[t]} `}</Text>
+          ),
+        )}
+      </Box>
       <Text color={MUTED} wrap="truncate-start">
         {width >= INTERVAL_WIDTH && `refresh ${status.interval}s · `}
         {progress && progress.total > 0 ? (
@@ -186,7 +188,7 @@ function Footer({ error, tab, width }: { error?: string; tab: Tab; width: number
   const used = keys.reduce((n, [key, label]) => n + key.length + label.length + 1, 0) + 2 * (keys.length - 1);
   const note = NOTES.find((n) => used + 2 + n.length <= width) ?? '';
   return (
-    <Box justifyContent="space-between" gap={2}>
+    <Box justifyContent="space-between" gap={2} paddingX={1}>
       <Box flexShrink={0}>
         <Text color={MUTED}>
           {keys.map(([key, label], i) => (

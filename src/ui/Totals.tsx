@@ -2,7 +2,8 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { Overview, Period } from '../types.js';
 import { formatCost, formatTokens, MUTED } from '../format.js';
-import { INDENT, TOTALS_GAP, TOTALS_LABEL, TOTALS_ROWS, TOTALS_VALUE } from '../layout.js';
+import { Section } from './Section.js';
+import { TOTALS_GAP, TOTALS_LABEL, TOTALS_ROWS, TOTALS_VALUE } from '../layout.js';
 
 type Pair = [label: string, value: string];
 
@@ -30,23 +31,14 @@ interface Props {
 
 const ready = (overview: Overview | null) => (overview && !overview.pending.period ? overview : null);
 
-function Title({ overview, period }: Props) {
-  return (
-    <Text bold>
-      TOTALS <Text color={MUTED}>· {overview?.period ?? period}</Text>
-    </Text>
-  );
-}
-
 /** The wide header's right column: two columns of pairs, each value right next to its label. */
-export function Totals({ overview, period }: Props) {
+export function Totals({ overview, period, width, height }: Props & { width: number; height?: number }) {
   const data = ready(overview);
   // The labels hold the rows while loading, so the frame keeps its height.
   const pairs: Pair[] = data ? totalsOf(data) : LABELS.map((label) => [label, '…']);
   return (
-    <Box flexDirection="column">
-      <Title overview={overview} period={period} />
-      <Box flexDirection="column" paddingLeft={INDENT}>
+    <Section title="TOTALS" tag={overview?.period ?? period} width={width} height={height}>
+      <Box flexDirection="column">
         {Array.from({ length: TOTALS_ROWS }, (_, row) => (
           <Text key={row} wrap="truncate-end">
             {[pairs[row]!, pairs[row + TOTALS_ROWS]!].map(([label, value], i) => (
@@ -59,18 +51,16 @@ export function Totals({ overview, period }: Props) {
           </Text>
         ))}
       </Box>
-    </Box>
+    </Section>
   );
 }
 
 /** The narrow layout's one-row totals: as many pairs as fit, never a cut one. */
 export function TotalsStrip({ overview, period, width }: Props & { width: number }) {
   const data = ready(overview);
-  const title = `TOTALS · ${overview?.period ?? period}`;
-  const shown = data ? stripPairs(totalsOf(data), width - title.length - 2) : [];
+  const shown = data ? stripPairs(totalsOf(data), width - 4) : [];
   return (
-    <Box justifyContent="space-between" gap={2}>
-      <Title overview={overview} period={period} />
+    <Section title="TOTALS" tag={overview?.period ?? period} width={width}>
       {data ? (
         <Text wrap="truncate-start">
           {shown.map(([label, value], i) => (
@@ -85,7 +75,7 @@ export function TotalsStrip({ overview, period, width }: Props & { width: number
           reading transcripts…
         </Text>
       )}
-    </Box>
+    </Section>
   );
 }
 

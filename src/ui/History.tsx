@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { DayRow, Overview } from '../types.js';
 import { barCells, BLOCK, formatCost, formatDate, formatDay, formatTokens, isWeekend, MUTED, splitCells } from '../format.js';
-import { INDENT } from '../layout.js';
+import { Section } from './Section.js';
 import { HISTORY_DAYS, HORIZON_DAYS, recentDates } from '../overview.js';
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   palette: Map<string, string>;
   /** History tab: scrolls through every day of the horizon, this many days back, with a scroll hint row. */
   offset?: number;
+  /** Outer width of the frame. */
+  width: number;
 }
 
 const titleOf = (dates: string[], start: number) =>
@@ -22,27 +24,24 @@ const titleOf = (dates: string[], start: number) =>
       ? 'TOKENS · TODAY'
       : `TOKENS · LAST ${dates.length} DAYS`;
 
-export function History({ overview, now, days, bar, palette, offset }: Props) {
+export function History({ overview, now, days, bar, palette, offset, width }: Props) {
   const scroll = offset !== undefined;
   const span = scroll ? HORIZON_DAYS : HISTORY_DAYS;
   const start = Math.max(0, Math.min(offset ?? 0, span - days));
   const pending = !overview || (scroll ? overview.pending.history : overview.pending.days);
   const hint = scroll && <ScrollHint newer={start} older={span - start - Math.min(days, span)} />;
-  if (pending) return <Skeleton dates={recentDates(now, span).slice(start, start + days)} start={start} bar={bar} hint={hint} />;
+  if (pending) return <Skeleton dates={recentDates(now, span).slice(start, start + days)} start={start} bar={bar} hint={hint} width={width} />;
   // Summary and scale cover the shown rows only, so a short terminal never refers to a day it hides.
   const rows = overview.days.slice(start, start + days);
   const { tokens, avg, peak, cost } = summary(rows);
   const models = modelOrder(rows);
   return (
-    <Box flexDirection="column">
-      <Box justifyContent="space-between" gap={2}>
-        <Text bold>{titleOf(rows.map((d) => d.date), start)}</Text>
-        <Text color={MUTED} wrap="truncate-start">
-          avg {formatTokens(avg)}  peak {formatTokens(peak)}  {rows.length}d {formatTokens(tokens)}
-          {cost === null ? '' : `  ${formatCost(cost)}*`}
-        </Text>
-      </Box>
-      <Box flexDirection="column" paddingLeft={INDENT}>
+    <Section
+      title={titleOf(rows.map((d) => d.date), start)}
+      note={`avg ${formatTokens(avg)}  peak ${formatTokens(peak)}  ${rows.length}d ${formatTokens(tokens)}${cost === null ? '' : `  ${formatCost(cost)}*`}`}
+      width={width}
+    >
+      <Box flexDirection="column">
         {rows.map((day, i) => (
           <Day key={day.date} day={day} today={start + i === 0} models={models} peak={peak} bar={bar} palette={palette} />
         ))}
@@ -57,7 +56,7 @@ export function History({ overview, now, days, bar, palette, offset }: Props) {
         )}
         {hint}
       </Box>
-    </Box>
+    </Section>
   );
 }
 
@@ -112,14 +111,14 @@ interface SkeletonProps {
   start: number;
   bar: number;
   hint: React.ReactNode;
+  width: number;
 }
 
 /** Same rows as the loaded history, so the frame does not move when the data lands. The header shows the progress. */
-function Skeleton({ dates, start, bar, hint }: SkeletonProps) {
+function Skeleton({ dates, start, bar, hint, width }: SkeletonProps) {
   return (
-    <Box flexDirection="column">
-      <Text bold>{titleOf(dates, start)}</Text>
-      <Box flexDirection="column" paddingLeft={INDENT}>
+    <Section title={titleOf(dates, start)} width={width}>
+      <Box flexDirection="column">
         {dates.map((date, i) => (
           <Text key={date} wrap="truncate-end">
             <DayLabel date={date} today={start + i === 0} />
@@ -132,7 +131,7 @@ function Skeleton({ dates, start, bar, hint }: SkeletonProps) {
         <Text> </Text>
         {hint}
       </Box>
-    </Box>
+    </Section>
   );
 }
 
